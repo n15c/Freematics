@@ -146,7 +146,7 @@ bool Gnss::update()
 {
   uint32_t now = millis();
   // a receiver that failed to restart: keep trying (not when switched off on purpose)
-  if (!m_standalone && m_hw && !m_ended && now - m_lastBeginTry > 30000) {
+  if (!m_standalone && m_hw && !m_ended && now - m_lastBeginTry > 60000) {
     Log.println("[GNSS] retrying receiver start");
     begin(m_sys);
   }

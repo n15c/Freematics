@@ -290,7 +290,9 @@ static void standby()
   // co-processor awake: it then only stops OBD traffic instead of sleeping.
   bool keepGnss = gnss.standalone() && cfg.gnssKeepOn && cfg.gnssKeepMin > 0;
   bool coprocAwake = keepGnss && gnss.viaCoprocessor();
-  if (gnss.standalone() && !keepGnss) gnss.end();
+  // also when the receiver is not running: stops start retries while the
+  // co-processor sleeps (they would wake it up every 30 s)
+  if (!keepGnss) gnss.end();
   if (coprocAwake) vehicle.idle(); else vehicle.sleep();
   memsCalibrate();
 
@@ -360,7 +362,7 @@ static void standby()
             saver = true;
             Log.printf("[PWR] battery low (%.2f V): protection on\n", voltage);
             uplinkSetBatterySaver(true);
-            if (gnss.standalone()) gnss.end();
+            gnss.end();
             if (coprocAwake) {
               vehicle.sleep();
               coprocAwake = false;
