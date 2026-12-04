@@ -595,15 +595,19 @@ bool FreematicsESP32::gpsBegin()
     buf[n - 1] = '\r';
     link->sendCommand(buf, buf, sizeof(buf), 100);
 
+    // The receiver needs a moment after power-up (longer after the
+    // co-processor woke from low power mode); 1 s was often too short, the
+    // receiver was then switched off again and never started.
     uint32_t t = millis();
     bool success = false;
     do {
         memset(buf, 0, sizeof(buf));
-        if (gpsGetNMEA(buf, sizeof(buf)) > 0 && strstr(buf, ("$GNGGA"))) {
+        if (gpsGetNMEA(buf, sizeof(buf)) > 0 && (strstr(buf, "GGA") || strstr(buf, "RMC"))) {
             success = true;
             break;
         }
-    } while (millis() - t < 1000);
+        delay(100);
+    } while (millis() - t < 5000);
     if (success) {
         m_pinGPSPower = 0;
         return true;
