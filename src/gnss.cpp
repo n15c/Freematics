@@ -27,6 +27,21 @@ bool Gnss::begin(FreematicsESP32* sys)
   } else if (sys->gpsBegin()) {
     Log.println("[GNSS] internal receiver");
     m_standalone = true;
+  } else if (m_hw && sys->link && sys->devType >= 14 &&
+             (!m_lastCoprocReset || millis() - m_lastCoprocReset > 600000UL)) {
+    // After the co-processor's low power mode the internal receiver often
+    // does not start again until the co-processor is reset (as the original
+    // firmware did on every wake-up). At most every 10 min: it interrupts OBD.
+    Log.println("[GNSS] receiver does not start, resetting co-processor");
+    m_lastCoprocReset = millis();
+    sys->resetLink();
+    if (onCoprocessorReset) onCoprocessorReset();
+    if (sys->gpsBegin()) {
+      Log.println("[GNSS] internal receiver (after co-processor reset)");
+      m_standalone = true;
+    } else {
+      Log.println("[GNSS] no standalone receiver");
+    }
   } else {
     Log.println("[GNSS] no standalone receiver");
   }

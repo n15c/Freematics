@@ -18,6 +18,9 @@ class Gnss {
 public:
   // start the standalone receiver; false if none found
   bool begin(FreematicsESP32* sys);
+  // called after the co-processor was reset to recover the receiver
+  // (OBD state is lost and must be re-initialised)
+  void (*onCoprocessorReset)() = nullptr;
   void end();
   bool standalone() { return m_standalone; }
   // receiver attached to the co-processor: cannot stay on in standby
@@ -52,6 +55,7 @@ private:
   bool m_hw = false;            // a standalone receiver was found
   bool m_ended = false;         // switched off on purpose (standby)
   uint32_t m_lastBeginTry = 0;
+  uint32_t m_lastCoprocReset = 0;
   void restart(const char* why);
   uint32_t m_lastGpsTime = 0xffffffff;
   uint16_t m_lastSentences = 0;

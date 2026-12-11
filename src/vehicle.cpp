@@ -87,6 +87,16 @@ void Vehicle::idle()
   liveUnlock();
 }
 
+void Vehicle::linkReset()
+{
+  m_ready = false;
+  m_obdMode = false;
+  m_lastTry = 0;
+  liveLock();
+  live.obdConnected = false;
+  liveUnlock();
+}
+
 void Vehicle::wake()
 {
   if (!m_obd.link) return;
