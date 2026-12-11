@@ -52,6 +52,8 @@ Die serielle Konsole (115200 Baud) zeigt den Ablauf:
 pio device monitor
 ```
 
+**Ohne Installation, direkt im Browser:** Der Web-Flasher unter **https://n15c.github.io/Freematics/** flasht das komplette Image (Bootloader, Partitionstabelle, Firmware) per USB. Er braucht Chrome oder Edge am Computer (Web Serial). Er wird bei jedem Push auf `master` von der CI neu gebaut (`docs/flasher/`).
+
 Spätere Updates gehen über das Web UI (*System → Firmware-Update*) mit `.pio/build/<env>/firmware.bin`.
 
 Jeder Build trägt eine **Build-Nummer**: die Anzahl der Git-Commits, dazu der Commit-Hash und die Build-Zeit. Ein `+` hinter dem Hash bedeutet, dass nicht committete Änderungen enthalten sind. Die Nummer erscheint:
