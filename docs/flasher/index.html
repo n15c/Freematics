@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Freematics Telelogger – Web-Flasher</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--fg:#1d2733;--mut:#6b7785;--acc:#0b6bcb;--line:#dde3ea;--warn:#c77700}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2128;--fg:#e6ebf0;--mut:#93a1b0;--acc:#5aa6ff;--line:#2c353f}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:760px;margin:0 auto;padding:24px 16px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 6px}.ver{color:var(--mut);font-size:14px;margin:0 0 12px}
+ol{padding-left:20px}li{margin:4px 0}code{background:var(--bg);padding:1px 5px;border-radius:4px}
+.warn{border-left:4px solid var(--warn)}
+esp-web-install-button button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer}
+.unsupported{color:var(--warn)}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Freematics Telelogger</h1>
+<p class="sub">Firmware direkt aus dem Browser per USB auf den Freematics ONE+ flashen.</p>
+
+<div class="card">
+  <h2>Mit PSRAM (Model B / H)</h2>
+  <p class="ver" id="v-psram">…</p>
+  <esp-web-install-button manifest="manifest-freematics_one_plus_psram.json">
+    <button slot="activate">Firmware installieren</button>
+    <span slot="unsupported" class="unsupported">Dieser Browser unterstützt kein Web Serial. Bitte Chrome oder Edge am Computer verwenden.</span>
+    <span slot="not-allowed" class="unsupported">Web Serial ist nur über HTTPS erlaubt.</span>
+  </esp-web-install-button>
+</div>
+
+<div class="card">
+  <h2>Ohne PSRAM (alle Modelle)</h2>
+  <p class="ver" id="v-std">…</p>
+  <esp-web-install-button manifest="manifest-freematics_one_plus.json">
+    <button slot="activate">Firmware installieren</button>
+    <span slot="unsupported" class="unsupported">Dieser Browser unterstützt kein Web Serial. Bitte Chrome oder Edge am Computer verwenden.</span>
+    <span slot="not-allowed" class="unsupported">Web Serial ist nur über HTTPS erlaubt.</span>
+  </esp-web-install-button>
+</div>
+
+<div class="card">
+  <h2>So geht's</h2>
+  <ol>
+    <li>Freematics ONE+ per USB an den Computer anschliessen (Chrome oder Edge, Windows/macOS/Linux).</li>
+    <li>Passende Variante wählen und <b>Firmware installieren</b> klicken, dann den seriellen Port des Geräts auswählen.</li>
+    <li><b>Gerät löschen</b> nur bei einer Erstinstallation oder bei Problemen anhaken – dabei gehen alle Einstellungen und noch nicht gesendete Positionen verloren.</li>
+    <li>Nach dem Flashen mit dem WLAN <code>FREEMATICS-xxxx</code> (Passwort <code>freematics</code>) verbinden und <code>http://192.168.4.1</code> öffnen.</li>
+  </ol>
+  <p>Wird kein Port angezeigt, fehlt evtl. der USB-Seriell-Treiber des Geräts (CP210x bzw. CH34x).</p>
+</div>
+
+<div class="card warn">
+  <h2>Hinweise</h2>
+  <p>Spätere Updates kommen automatisch über WLAN oder Mobilfunk. Den Web-Flasher braucht es nur für die Erstinstallation oder zur Wiederherstellung.</p>
+  <p>Quellcode: <a href="https://github.com/n15c/Freematics">github.com/n15c/Freematics</a></p>
+</div>
+</main>
+<script>
+for (const [env, id] of [["freematics_one_plus_psram","v-psram"],["freematics_one_plus","v-std"]]) {
+  fetch("manifest-" + env + ".json", {cache: "no-store"}).then(r => r.json()).then(m => {
+    document.getElementById(id).textContent = "Version " + m.version;
+  }).catch(() => { document.getElementById(id).textContent = "Version unbekannt"; });
+}
+</script>
+</body>
+</html>

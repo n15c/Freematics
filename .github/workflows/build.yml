@@ -32,17 +32,29 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install PlatformIO
-        run: pip install platformio
+        run: pip install platformio esptool==4.8.1
       - name: Build
         run: pio run -e ${{ matrix.env }}
       - name: Collect
         run: |
           mkdir -p out
-          cp .pio/build/${{ matrix.env }}/firmware.bin out/firmware-${{ matrix.env }}.bin
+          B=.pio/build/${{ matrix.env }}
+          cp $B/firmware.bin out/firmware-${{ matrix.env }}.bin
+          # complete flash image (bootloader, partition table, OTA data, app)
+          # for the web flasher
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+          esptool.py --chip esp32 merge_bin -o out/factory-${{ matrix.env }}.bin \
+            --flash_mode keep --flash_freq keep --flash_size keep \
+            0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BOOT_APP0" 0x10000 $B/firmware.bin
+          ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: firmware-${{ matrix.env }}
           path: out/firmware-${{ matrix.env }}.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: factory-${{ matrix.env }}
+          path: out/factory-${{ matrix.env }}.bin
 
   # Every push to master (or a manual run with "release") publishes a GitHub
   # release. Devices fetch releases/latest/download/firmware-<env>.json.
@@ -59,6 +71,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: firmware-*
           merge-multiple: true
       - name: Manifests
         id: info
@@ -108,3 +121,52 @@ jobs:
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
             commit -q -m "Firmware build ${{ steps.info.outputs.build }} (${{ github.sha }})"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" firmware
+
+  # Web flasher (ESP Web Tools) on GitHub Pages: docs/flasher + full flash
+  # images. Pages must be set to "GitHub Actions" in the repository settings.
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [test, firmware]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: site
+          pattern: factory-*
+          merge-multiple: true
+      - name: Site
+        run: |
+          BUILD=$(git rev-list --count HEAD)
+          COMMIT=$(git rev-parse --short HEAD)
+          VERSION=$(grep -o 'FW_VERSION=\\"[^\\]*' platformio.ini | head -1 | sed 's/.*"//')
+          cp docs/flasher/index.html site/
+          for f in site/factory-*.bin; do
+            ENV=$(basename "$f" .bin | sed 's/^factory-//')
+            cat > "site/manifest-$ENV.json" <<JSON
+          {
+            "name": "Freematics Telelogger ($ENV)",
+            "version": "$VERSION build $BUILD ($COMMIT)",
+            "new_install_prompt_erase": true,
+            "builds": [
+              { "chipFamily": "ESP32", "parts": [ { "path": "factory-$ENV.bin", "offset": 0 } ] }
+            ]
+          }
+          JSON
+            cat "site/manifest-$ENV.json"
+          done
+          ls -la site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
