@@ -408,6 +408,14 @@ static void standby()
   Log.printf("[PWR] wake up (%s, %.2f V)\n", reason, voltage);
   uplinkSetBatterySaver(false);
   uplinkSetStandby(false);
+  if (gnssHw && !gnss.standalone() && sys.devType >= 14) {
+    // the receiver was switched off with the co-processor: a hardware reset
+    // of the co-processor brings both back reliably (low power mode alone
+    // often left the receiver dead)
+    Log.println("[PWR] resetting co-processor");
+    sys.resetLink();
+    vehicle.linkReset();
+  }
   vehicle.wake();
   // restart the receiver only if it was switched off: a running receiver
   // keeps satellites and ephemeris (hot start), even without a fix right now
@@ -477,6 +485,7 @@ void setup()
   memsInit();
   memsCalibrate();
 
+  gnss.onCoprocessorReset = []() { vehicle.linkReset(); };
   bool gnssOk = gnssHw = gnss.begin(&sys);
   if (!gnssOk && cfg.gnssUseModem) uplinkUseModemGnss(true);
   liveLock();

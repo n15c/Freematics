@@ -29,6 +29,8 @@ public:
   // stop OBD/CAN activity but keep the co-processor awake (its GNSS keeps running)
   void idle();
   void wake();
+  // the co-processor was reset: OBD/CAN session is gone
+  void linkReset();
   // append "&key=value" pairs of fresh values (max age in ms)
   void appendAttrs(char* buf, size_t size, uint32_t maxAge);
   // CAN monitor (web UI): sniff all IDs for the given time
